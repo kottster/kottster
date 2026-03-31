@@ -27,7 +27,10 @@ export class GetApp extends Action {
     const appSchema = isProduction ? this.app.schema : fileReader.readAppSchema();
 
     const schema = {
-      main: appSchema.main,
+      main: {
+        ...appSchema.main,
+        basePath: appSchema.main.basePath || this.app.basePath,
+      },
       sidebar: appSchema.sidebar,
       pages,
       dataSources: this.app.getDataSources().map(ds => ({

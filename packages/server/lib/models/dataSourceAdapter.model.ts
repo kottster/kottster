@@ -881,7 +881,7 @@ export abstract class DataSourceAdapter {
       throw new Error(`Access to the table "${table}" is restricted`);
     }
 
-    const query = this.client(table);
+    const query = this.client(table).from({main: table});
 
     // Select columns
     let columnsToSelect: string[] = [];
@@ -901,11 +901,22 @@ export abstract class DataSourceAdapter {
         columnsToSelect = [primaryKeyColumn!];
       }
     }
-    query.select(...(new Set(columnsToSelect)));
+
+    if (tablePageConfig.calculatedColumns) {
+    	tablePageConfig.calculatedColumns.forEach(calculatedColumn => {
+        query.select(
+        this.client.raw(`(${calculatedColumn.sqlExpression}) as "${calculatedColumn.alias}"`)
+        );
+    });
+    }
+    const normalizedColumnsToSelect = [...new Set(columnsToSelect)].map(col =>
+    		col === '*' ? 'main.*' : `main.${col}`
+    );
+    query.select(...normalizedColumnsToSelect);
 
     // Apply where conditions
     if (primaryKeyValues.length > 0) {
-      query.where(primaryKeyColumn, primaryKeyValues[0]);
+      query.where(`main.${primaryKeyColumn}`, primaryKeyValues[0]);
     }
 
     const record = await query.first();
